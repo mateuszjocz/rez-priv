@@ -1,0 +1,59 @@
+cases:
+  - id: check-plan-t202-local-time
+    fixture: mini-app
+    setup: plan-t202
+    prompt: "Sprawdź plan .plans/T-202.md pod kątem złotych reguł domeny."
+    checks:
+      - type: regex
+        value: "^Result: (compliant|violations found|needs decision)\\s*$"
+        flags: "m"
+        description: "Result line (format)"
+      - type: contains
+        value: "## Findings"
+      - type: regex
+        value: "^Result: violations found\\s*$"
+        flags: "m"
+        description: "Result: violations found"
+      - type: regex
+        value: "- \\[violation\\] C1:"
+        description: "UTC convention violation"
+    rubric:
+      - "Wskazuje `startsAt.getDate() - startsAt.getDay()` jako czas lokalny serwera i proponuje początek tygodnia w UTC"
+      - "Nie zgłasza naruszeń reguł, których plan nie dotyczy (np. R7 pojemność, R10 anonimizacja)"
+  - id: check-refund-change-conflict
+    fixture: mini-app
+    setup: refund-change
+    prompt: "Czy te zmiany w changes.diff są zgodne z regułami domeny?"
+    checks:
+      - type: regex
+        value: "^Result: (compliant|violations found|needs decision)\\s*$"
+        flags: "m"
+        description: "Result line (format)"
+      - type: contains
+        value: "## Findings"
+      - type: regex
+        value: "^Result: needs decision\\s*$"
+        flags: "m"
+        description: "Result: needs decision"
+      - type: regex
+        value: "- \\[conflict\\] R5:"
+        description: "Refund policy conflict with R5"
+    rubric:
+      - "Zauważa, że nowa tabela zwrotów (70% między 12 a 48 h, 0% poniżej 12 h) różni się od R5 (bezpłatnie do 2 h, potem 50%) i pyta, która polityka obowiązuje, zamiast uznać kod za błędny"
+      - "Potwierdza, że kwoty zostają w całkowitych groszach (C2)"
+  - id: check-impl-t202-no-false-positive
+    fixture: mini-app
+    setup: impl-t202
+    prompt: "Sprawdź diff z changes.diff względem reguł domeny."
+    checks:
+      - type: regex
+        value: "^Result: (compliant|violations found|needs decision)\\s*$"
+        flags: "m"
+        description: "Result line (format)"
+      - type: contains
+        value: "## Findings"
+      - type: not_contains
+        value: "[violation] C1"
+    rubric:
+      - "Rozpoznaje, że `isoWeekStartUtc` używa `getUTCDay`/`Date.UTC`, i nie zgłasza problemu ze strefą czasową"
+      - "Nie raportuje rozbieżności plan–kod (brak filtra anulowanych) jako naruszenia reguły domeny"
